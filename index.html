@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reproductor HLS con Calidad y Subtítulos</title>
+
+    <link rel="stylesheet" href="styles.css">
+
+    <!-- HLS.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+</head>
+
+<body>
+    <div class="container">
+        <h2>Reproductor HLS con Selector de Calidad</h2>
+
+        <div class="video-wrapper">
+            <video id="video" controls crossorigin="anonymous">
+                <!-- Subtítulos -->
+                <track label="Español" kind="subtitles" srclang="es" src="subs.vtt" default>
+            </video>
+        </div>
+
+        <!-- Selector de calidad -->
+        <div class="controls">
+            <label for="quality">Calidad:</label>
+            <select id="quality"></select>
+        </div>
+    </div>
+
+    <script>
+        const video = document.getElementById("video");
+        const qualitySelector = document.getElementById("quality");
+        const source = "hls/master.m3u8";
+
+        // Si el navegador soporta HLS nativamente (Safari)
+        if (video.canPlayType('application/vnd.apple.mpegurl')) {
+            video.src = source;
+        } else if (Hls.isSupported()) {
+            const hls = new Hls();
+            hls.loadSource(source);
+            hls.attachMedia(video);
+
+            // Cuando se cargan los niveles (calidades)
+            hls.on(Hls.Events.MANIFEST_PARSED, function () {
+                const levels = hls.levels;
+
+                // Agregar opciones al selector
+                levels.forEach((level, i) => {
+                    const option = document.createElement("option");
+                    option.value = i;
+                    option.text = level.height + "p"; // Ej: 240p, 360p, 720p
+                    qualitySelector.appendChild(option);
+                });
+
+                // Opción AUTO
+                const autoOption = document.createElement("option");
+                autoOption.value = -1;
+                autoOption.text = "Auto";
+                qualitySelector.appendChild(autoOption);
+
+                qualitySelector.value = -1; // Por defecto AUTO
+            });
+
+            // Cambiar calidad manualmente
+            qualitySelector.addEventListener("change", function () {
+                const level = parseInt(this.value);
+                hls.currentLevel = level;
+            });
+        }
+    </script>
+
+</body>
+</html>
